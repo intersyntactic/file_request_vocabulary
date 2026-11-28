@@ -9,7 +9,7 @@ Reading and writing files under a driver's root.
   `ReadBytes` or `ReadMissing`. A write gives `Wrote`, saying whether a
   file was there before.
 - `ReadsAndWritesFiles` is the driver interface. Each method returns an
-  `Outcome` from `is_action_outcome_vocabulary`.
+  `Outcome` from `is_outcome_vocabulary`.
 
 Paths are `RelativePath`s from `is_relative_path_vocabulary`. `encodeX` /
 `decodeX` carry each type as JSON; bytes travel as base64. A decode throws
