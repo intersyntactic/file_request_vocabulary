@@ -15,8 +15,8 @@
   `RelativePath.parse`. What `toJson` writes is unchanged.
 - A refusal is a `JsonFieldException` naming the field by its path, such
   as `file.text`.
-- Depends on `checked_json` ^0.5.0, `is_relative_path_vocabulary` ^0.2.0
-  and `is_outcome_vocabulary` ^0.2.0.
+- Depends on `checked_json` ^0.5.0 and `is_relative_path_vocabulary`
+  ^0.2.0.
 
 ## 0.1.0
 
