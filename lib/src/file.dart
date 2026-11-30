@@ -18,7 +18,7 @@ final class FileText {
   /// [ArgumentError]. Text from outside goes through [fromJson].
   factory FileText(RelativePath path, String text) => _encodable(text)
       ? FileText._(path, text)
-      : throw ArgumentError.value(text, 'text', 'has a lone surrogate');
+      : throw ArgumentError('has a lone surrogate', 'text');
 
   const FileText._(this.path, this.text);
 

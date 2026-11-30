@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:checked_json/checked_json.dart';
@@ -43,6 +44,10 @@ void main() {
     };
 
     for (final MapEntry(key: name, value: text) in lone.entries) {
+      test('$name is text UTF-8 does not carry exactly', () {
+        expect(utf8.decode(utf8.encode(text)), isNot(text));
+      });
+
       test('refuses $name, naming the field', () {
         expect(
           () => FileText.fromJson({'path': 'a.txt', 'text': text}),
@@ -68,8 +73,16 @@ void main() {
       });
     }
 
+    test('refuses text that is not a string, naming the field', () {
+      expect(
+        () => FileText.fromJson({'path': 'a.txt', 'text': 42}),
+        refusesField('text'),
+      );
+    });
+
     test('round-trips an emoji, a correctly paired surrogate', () {
       const text = 'hi \u{1F600}';
+      expect(utf8.decode(utf8.encode(text)), text);
       final decoded = FileText.fromJson(
         FileText(RelativePath('a.txt'), text).toJson(),
       );
