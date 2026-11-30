@@ -2,15 +2,16 @@ name: is_file_request_vocabulary
 description: >-
   Reading and writing files under a driver's root: the requests, what each
   finds, and the driver interface, with their JSON.
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/intersyntactic/file_request_vocabulary
 
 environment:
   sdk: ^3.13.0
 
 dependencies:
-  is_outcome_vocabulary: ^0.1.0
-  is_relative_path_vocabulary: ^0.1.0
+  checked_json: ^0.5.0
+  is_outcome_vocabulary: ^0.2.0
+  is_relative_path_vocabulary: ^0.2.0
 
 dev_dependencies:
   analyzer: ^14.7.0

@@ -11,9 +11,11 @@ Reading and writing files under a driver's root.
 - `ReadsAndWritesFiles` is the driver interface. Each method returns an
   `Outcome` from `is_outcome_vocabulary`.
 
-Paths are `RelativePath`s from `is_relative_path_vocabulary`. `encodeX` /
-`decodeX` carry each type as JSON; bytes travel as base64. A decode throws
-a `FormatException` naming the field.
+Paths are `RelativePath`s from `is_relative_path_vocabulary`. Each type
+turns into JSON with its own `toJson` and back with its own `fromJson`;
+bytes travel as base64. `fromJson` is strict: it refuses an unknown `kind`,
+any key the type (or that kind) does not have, and a path not in normal
+form, throwing a `JsonFieldException` that names the field (`file.text`).
 
 It holds types and does nothing, and depends only on `dart:core`,
-`dart:convert`, `dart:typed_data` and other vocabularies.
+`dart:convert`, `dart:typed_data`, `checked_json` and other vocabularies.
