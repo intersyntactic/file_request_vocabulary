@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1
+
+- `FileText.fromJson` refuses `text` with a lone (unpaired) UTF-16
+  surrogate, with a `JsonFieldException` naming `text` (`file.text` inside
+  a write request). UTF-8 encoding would quietly write U+FFFD in its
+  place, so the file on disk would differ from the text that was asked
+  for. A correctly paired surrogate, such as an emoji, is still text, and
+  so is a NUL.
+- `FileText(path, text)` throws an `ArgumentError` for the same text. It
+  is no longer a `const` constructor.
+- Depends on `is_relative_path_vocabulary` ^0.2.1, whose `RelativePath`
+  refuses a NUL or a lone surrogate in a path.
+
 ## 0.2.0
 
 - Breaking: the free `encodeX` / `decodeX` functions are gone. `FileText`,
