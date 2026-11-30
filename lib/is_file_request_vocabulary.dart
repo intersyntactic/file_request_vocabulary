@@ -4,4 +4,3 @@ library;
 
 export 'src/file.dart';
 export 'src/reads_and_writes_files.dart';
-export 'src/wire.dart';
