@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:checked_json/checked_json.dart';
@@ -31,6 +32,66 @@ void main() {
 
     test('refuses what is not an object', () {
       expect(() => FileText.fromJson('a.txt'), throwsFormatException);
+    });
+
+    // Each holds a surrogate UTF-8 cannot carry, so a write would put
+    // U+FFFD on disk in its place.
+    const lone = {
+      'a lone high surrogate': 'a\uD800b',
+      'a lone low surrogate': 'a\uDC00b',
+      'a high surrogate at the end': 'ab\uD83D',
+      'a reversed pair': 'a\uDE00\uD83Db',
+    };
+
+    for (final MapEntry(key: name, value: text) in lone.entries) {
+      test('$name is text UTF-8 does not carry exactly', () {
+        expect(utf8.decode(utf8.encode(text)), isNot(text));
+      });
+
+      test('refuses $name, naming the field', () {
+        expect(
+          () => FileText.fromJson({'path': 'a.txt', 'text': text}),
+          refusesField('text'),
+        );
+      });
+
+      test('refuses $name inside a write request, naming file.text', () {
+        expect(
+          () => FileRequest.fromJson({
+            'kind': 'write',
+            'file': {'path': 'a.txt', 'text': text},
+          }),
+          refusesField('file.text'),
+        );
+      });
+
+      test('refuses $name written in code', () {
+        expect(
+          () => FileText(RelativePath('a.txt'), text),
+          throwsArgumentError,
+        );
+      });
+    }
+
+    test('refuses text that is not a string, naming the field', () {
+      expect(
+        () => FileText.fromJson({'path': 'a.txt', 'text': 42}),
+        refusesField('text'),
+      );
+    });
+
+    test('round-trips an emoji, a correctly paired surrogate', () {
+      const text = 'hi \u{1F600}';
+      expect(utf8.decode(utf8.encode(text)), text);
+      final decoded = FileText.fromJson(
+        FileText(RelativePath('a.txt'), text).toJson(),
+      );
+      expect(decoded.text, text);
+    });
+
+    test('keeps a NUL, which file text may hold', () {
+      final decoded = FileText.fromJson({'path': 'a.txt', 'text': 'a\u0000b'});
+      expect(decoded.text, 'a\u0000b');
     });
   });
 

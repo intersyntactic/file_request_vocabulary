@@ -10,23 +10,56 @@ JsonObject _object(Object? json, String what) =>
     JsonObject.parse(json) ?? (throw FormatException('not $what'));
 
 /// [text] for the file at [path]. The driver decides whether it may be
-/// written, including whether [path] must stay within its root.
+/// written, including whether [path] must stay within its root. [text]
+/// never holds a lone surrogate, which UTF-8 encoding would write to disk
+/// as U+FFFD, so what is written is exactly what was asked for.
 final class FileText {
-  const FileText(this.path, this.text);
+  /// [text], written in code, for [path]; text with a lone surrogate is an
+  /// [ArgumentError]. Text from outside goes through [fromJson].
+  factory FileText(RelativePath path, String text) => _encodable(text)
+      ? FileText._(path, text)
+      : throw ArgumentError('has a lone surrogate', 'text');
+
+  const FileText._(this.path, this.text);
 
   final RelativePath path;
   final String text;
 
   JsonObject toJson() => .of({'path': path.toJson(), 'text': text});
 
-  /// The file [json] holds, refusing any key but `path` and `text`.
+  /// The file [json] holds, refusing any key but `path` and `text`, and
+  /// text with a lone surrogate.
   factory FileText.fromJson(Object? json) => _object(json, 'a file').strictly(
-    (r) => FileText(
+    (r) => FileText._(
       r.parsed('path', RelativePath.parse, _aPath),
-      r.string('text'),
+      r.parsed('text', _encodableOrNull, _encodableText),
     ),
   );
 }
+
+/// [text] when UTF-8 can carry it exactly; null when it has a lone
+/// surrogate.
+String? _encodableOrNull(String text) => _encodable(text) ? text : null;
+
+/// Whether [text] has no lone surrogate: every high surrogate is followed by
+/// a low one, and every low one follows a high one.
+bool _encodable(String text) {
+  for (var i = 0; i < text.length; i++) {
+    final unit = text.codeUnitAt(i);
+    if (_isLowSurrogate(unit)) return false;
+    if (_isHighSurrogate(unit)) {
+      if (i + 1 == text.length || !_isLowSurrogate(text.codeUnitAt(i + 1))) {
+        return false;
+      }
+      i++;
+    }
+  }
+  return true;
+}
+
+bool _isHighSurrogate(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
+
+bool _isLowSurrogate(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
 
 /// Which [FileRequest] a JSON object holds, named as on the wire.
 enum _FileRequestKind { read, readBytes, write }
@@ -187,3 +220,6 @@ Uint8List? _base64OrNull(String text) {
 
 /// What a `path` field holds, as a refusal says it.
 const _aPath = 'a normalised relative path';
+
+/// What a `text` field holds, as a refusal says it.
+const _encodableText = 'text with no lone surrogate';
