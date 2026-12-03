@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Requires is_pool_user_vocabulary `^0.2.0`, where `Suit` is sealed: a
+  `PooledSuit` (`suit-<n>`) or `OneUser.root`, the one user of a box with
+  no pools. A grant, serving or stopped entry may now name `root`, and a
+  refused suit says `a suit: suit-<n> or root`. The bytes of every entry
+  for a pooled suit are unchanged.
+
 ## 0.3.0
 
 - The logbook entries that carry a file grant: `FileGrantEntryKind`
