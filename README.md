@@ -11,6 +11,20 @@ Reading and writing files under a driver's root.
 - `ReadsAndWritesFiles` is the driver interface. Each method returns an
   `Outcome` from `is_outcome_vocabulary`.
 
+A file grant travels through the logbook as four kinds of entry, named by
+`FileGrantEntryKind`:
+
+- `FileRequestGranted`: the airlock grants a `FileRequest` for a proposal,
+  naming the `Suit` whose driver carries it out.
+- `FileRequestTaken`: that suit's driver has taken the grant.
+- `FileDriverServing` and `FileDriverStopped`: a driver's `Run` (systemd's
+  `$INVOCATION_ID`) has started taking grants for its suit, and has ended,
+  with systemd's `ServiceResult`.
+
+`FileRequestGranted.addressIn` reads only a grant's `proposed` and `suit`,
+so a driver can answer a grant for its suit even when `fromJson` refuses
+the rest.
+
 Paths are `RelativePath`s from `is_relative_path_vocabulary`. Each type
 turns into JSON with its own `toJson` and back with its own `fromJson`;
 bytes travel as base64. `fromJson` is strict: it refuses an unknown `kind`,
@@ -18,4 +32,5 @@ any key the type (or that kind) does not have, and a path not in normal
 form, throwing a `JsonFieldException` that names the field (`file.text`).
 
 It holds types and does nothing, and depends only on `dart:core`,
-`dart:convert`, `dart:typed_data`, `checked_json` and other vocabularies.
+`dart:convert`, `dart:typed_data`, `checked_json`, other vocabularies, and
+`is_shapes` for `EntryId`: a package of types that no program owns.
