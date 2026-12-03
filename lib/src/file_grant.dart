@@ -197,7 +197,7 @@ JsonObject _object(Object? json, String what) =>
     JsonObject.parse(json) ?? (throw FormatException('not $what'));
 
 const _anEntryId = 'an entry id: a sha256 in lowercase hex';
-const _aSuit = 'a suit: suit-<n>';
+const _aSuit = 'a suit: suit-<n> or root';
 const _aRun = "a run: systemd's INVOCATION_ID, 32 lowercase hex digits";
 const _aServiceResult =
     "a service result: systemd's SERVICE_RESULT, lowercase words and hyphens";

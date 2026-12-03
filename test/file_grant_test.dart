@@ -91,6 +91,20 @@ void main() {
   });
 
   group('fromJson', () {
+    test(
+      'reads back a grant for root, the one user of a box with no pools',
+      () {
+        final json = FileRequestGranted(
+          proposed: _proposed,
+          suit: OneUser.root,
+          request: _request,
+        ).toJson();
+        expect(json['suit'], 'root');
+        expect(FileRequestGranted.fromJson(json).suit, same(OneUser.root));
+        expect(FileRequestGranted.addressIn(json)?.suit, same(OneUser.root));
+      },
+    );
+
     test('reads back what toJson wrote', () {
       final grant = FileRequestGranted.fromJson(
         _decode(
