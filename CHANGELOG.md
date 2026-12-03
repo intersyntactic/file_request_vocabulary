@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- The logbook entries that carry a file grant: `FileGrantEntryKind`
+  names the four kinds; `FileRequestGranted`, `FileRequestTaken`,
+  `FileDriverServing` and `FileDriverStopped` are their bodies, with `Run`
+  and `ServiceResult`. Each writes the same JSON the airlock and
+  is_file_driver wrote with their own copies, and `fromJson` is strict.
+- Depends on is_pool_user_vocabulary (`Suit`) and is_shapes (`EntryId`).
+
 ## 0.2.1
 
 - `FileText.fromJson` refuses `text` with a lone (unpaired) UTF-16

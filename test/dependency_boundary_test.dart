@@ -28,8 +28,13 @@ Iterable<StringLiteral> directiveUris(String source) sync* {
 }
 
 /// A vocabulary may depend only on other vocabularies and `checked_json`.
+/// `is_shapes` counts as one: it holds types for naming entries, no
+/// program owns it, and it depends only on `checked_json` and
+/// `is_content_id`.
 bool _allowedPackage(String name) =>
-    name.endsWith('_vocabulary') || name == 'checked_json';
+    name.endsWith('_vocabulary') ||
+    name == 'checked_json' ||
+    name == 'is_shapes';
 
 /// The `dart:` libraries a vocabulary may use: values and their JSON, never
 /// I/O.
