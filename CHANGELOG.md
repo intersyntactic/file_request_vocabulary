@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Requires is_outcome_vocabulary `^0.2.0`, which no longer exports
+  `ProgramMessage` and whose `Outcome` writes and reads its own JSON
+  (`toJson`, `fromJson`). `ReadsAndWritesFiles` is unchanged; a package on
+  is_outcome_vocabulary 0.1 can't resolve with this one.
+
 ## 0.4.0
 
 - Requires is_pool_user_vocabulary `^0.2.0`, where `Suit` is sealed: a
