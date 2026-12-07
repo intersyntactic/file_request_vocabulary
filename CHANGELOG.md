@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0
+
+- Requires checked_json `^0.6.0` and is_outcome_vocabulary `^0.3.0`. A
+  refusal now names the whole path from where the read began
+  (`file.text`), and a value with a key its decoder doesn't read is refused
+  by the object holding it (`file`, or empty for the outermost) and a count,
+  never by the sender's key. `JsonFieldException.field` is gone; read
+  `e.path`. A package on checked_json 0.5 or is_outcome_vocabulary 0.2
+  can't resolve with this one.
+
 ## 0.5.0
 
 - Requires is_outcome_vocabulary `^0.2.0`, which no longer exports

@@ -6,9 +6,23 @@ import 'package:is_file_request_vocabulary/is_file_request_vocabulary.dart';
 import 'package:is_relative_path_vocabulary/is_relative_path_vocabulary.dart';
 import 'package:test/test.dart';
 
-/// A [JsonFieldException] naming [field].
-Matcher refusesField(String field) =>
-    throwsA(isA<JsonFieldException>().having((e) => e.field, 'field', field));
+/// A [JsonFieldException] whose whole path is [field].
+Matcher refusesField(String field) => throwsA(
+  isA<JsonFieldException>().having((e) => '${e.path}', 'path', field),
+);
+
+/// A [JsonFieldException] refusing the object at [object] (empty for the
+/// top) for holding keys its decoder doesn't read, without repeating [key].
+Matcher refusesUnreadKey(String object, String key) => throwsA(
+  isA<JsonFieldException>()
+      .having((e) => '${e.path}', 'path', object)
+      .having(
+        (e) => e.wanted,
+        'wanted',
+        startsWith('limited to the fields its decoder reads'),
+      )
+      .having((e) => e.message, 'message', isNot(contains(key))),
+);
 
 void main() {
   group('FileText', () {
@@ -23,10 +37,10 @@ void main() {
       expect(() => FileText.fromJson({'path': 'a.txt'}), refusesField('text'));
     });
 
-    test('refuses an unknown key, naming it', () {
+    test('refuses an unknown key without repeating it', () {
       expect(
         () => FileText.fromJson({'path': 'a', 'text': 'hi', 'mode': 'x'}),
-        refusesField('mode'),
+        refusesUnreadKey('', 'mode'),
       );
     });
 
@@ -115,7 +129,7 @@ void main() {
     test('refuses a key its kind does not have', () {
       expect(
         () => ReadResult.fromJson({'kind': 'missing', 'text': 'hi'}),
-        refusesField('text'),
+        refusesUnreadKey('', 'text'),
       );
     });
   });
@@ -168,7 +182,7 @@ void main() {
     test('refuses an unknown key', () {
       expect(
         () => Wrote.fromJson({'replaced': false, 'created': true}),
-        refusesField('created'),
+        refusesUnreadKey('', 'created'),
       );
     });
   });
@@ -231,7 +245,7 @@ void main() {
     test('refuses a misspelt key rather than missing it', () {
       expect(
         () => FileRequest.fromJson({'kind': 'read', 'path': 'a', 'pth': 'b'}),
-        refusesField('pth'),
+        refusesUnreadKey('', 'pth'),
       );
     });
 
@@ -242,7 +256,7 @@ void main() {
           'path': 'a',
           'file': {'path': 'a', 'text': 'hi'},
         }),
-        refusesField('file'),
+        refusesUnreadKey('', 'file'),
       );
     });
 
@@ -270,13 +284,13 @@ void main() {
       );
     });
 
-    test('refuses an unknown key in the file it writes, naming the path', () {
+    test('refuses an unknown key in the file it writes, naming the file', () {
       expect(
         () => FileRequest.fromJson({
           'kind': 'write',
           'file': {'path': 'c', 'text': 'hi', 'append': true},
         }),
-        refusesField('file.append'),
+        refusesUnreadKey('file', 'append'),
       );
     });
   });

@@ -143,7 +143,7 @@ void main() {
       expect(stopped.result, ServiceResult.parse('watchdog'));
     });
 
-    test('refuses a key the entry does not have, naming it', () {
+    test('refuses a key the entry does not have', () {
       for (final (decode, json) in [
         (
           FileRequestGranted.fromJson,
@@ -163,7 +163,13 @@ void main() {
         expect(
           () => decode(_decode(json)),
           throwsA(
-            isA<JsonFieldException>().having((e) => e.field, 'field', 'x'),
+            isA<JsonFieldException>()
+                .having((e) => '${e.path}', 'path', '')
+                .having(
+                  (e) => e.wanted,
+                  'wanted',
+                  startsWith('limited to the fields its decoder reads'),
+                ),
           ),
           reason: json,
         );
@@ -195,7 +201,7 @@ void main() {
         expect(
           () => decode(_decode(json)),
           throwsA(
-            isA<JsonFieldException>().having((e) => e.field, 'field', field),
+            isA<JsonFieldException>().having((e) => '${e.path}', 'path', field),
           ),
           reason: json,
         );
