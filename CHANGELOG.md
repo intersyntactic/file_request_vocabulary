@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1
+
+- Requires is_outcome_vocabulary `^0.4.0`, whose `NothingRan` and
+  `StoppedPartway` can say what would fix them. Nothing here changes.
+
 ## 0.6.0
 
 - Requires checked_json `^0.6.0` and is_outcome_vocabulary `^0.3.0`. A
