@@ -32,5 +32,5 @@ any key the type (or that kind) does not have, and a path not in normal
 form, throwing a `JsonFieldException` that names the field (`file.text`).
 
 It holds types and does nothing, and depends only on `dart:core`,
-`dart:convert`, `dart:typed_data`, `checked_json`, other vocabularies, and
-`is_shapes` for `EntryId`: a package of types that no program owns.
+`dart:convert`, `dart:typed_data`, `checked_json` and other vocabularies
+(`is_node_vocabulary` for `EntryId`).

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.0
+
+- Requires checked_json `^0.7.2`, is_outcome_vocabulary `^0.5.0`, and
+  is_node_vocabulary `^0.1.0` in place of is_shapes, which it renames.
+- `FileText` refuses text holding a noncharacter (U+FDD0 to U+FDEF, U+FFFE
+  and U+FFFF in any plane) as it already refused a lone surrogate, so
+  `toJson` never throws: `FileText(...)` with an `ArgumentError`,
+  `fromJson` with the `JsonFieldException` checked_json now raises.
+- `ReadText` has no public constructor. `ReadText.parse(text)` is null when
+  the text holds a lone surrogate or a noncharacter, which a file read as
+  UTF-8 can hold but JSON may not carry; the driver puts U+FFFD in place of
+  each before calling it.
+- A string checked_json refuses on the way in is named by position among
+  the sorted keys (`{0}{1}`), not as `file.text`.
+- Keys are written sorted, so every body's JSON bytes change order.
+
 ## 0.6.1
 
 - Requires is_outcome_vocabulary `^0.4.0`, whose `NothingRan` and

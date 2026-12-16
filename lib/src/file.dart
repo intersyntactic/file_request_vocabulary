@@ -12,13 +12,16 @@ JsonObject _object(Object? json, String what) =>
 /// [text] for the file at [path]. The driver decides whether it may be
 /// written, including whether [path] must stay within its root. [text]
 /// never holds a lone surrogate, which UTF-8 encoding would write to disk
-/// as U+FFFD, so what is written is exactly what was asked for.
+/// as U+FFFD, so what is written is exactly what was asked for. Nor does it
+/// hold a noncharacter (U+FDD0 to U+FDEF, U+FFFE and U+FFFF in any plane),
+/// which a file may hold but JSON may not carry, so [toJson] never throws.
 final class FileText {
-  /// [text], written in code, for [path]; text with a lone surrogate is an
-  /// [ArgumentError]. Text from outside goes through [fromJson].
-  factory FileText(RelativePath path, String text) => _encodable(text)
+  /// [text], written in code, for [path]; text with a lone surrogate or a
+  /// noncharacter is an [ArgumentError]. Text from outside goes through
+  /// [fromJson].
+  factory FileText(RelativePath path, String text) => _jsonCanCarry(text)
       ? FileText._(path, text)
-      : throw ArgumentError('has a lone surrogate', 'text');
+      : throw ArgumentError('has a lone surrogate or a noncharacter', 'text');
 
   const FileText._(this.path, this.text);
 
@@ -27,35 +30,43 @@ final class FileText {
 
   JsonObject toJson() => .of({'path': path.toJson(), 'text': text});
 
-  /// The file [json] holds, refusing any key but `path` and `text`, and
-  /// text with a lone surrogate.
+  /// The file [json] holds, refusing any key but `path` and `text`. A
+  /// [JsonObject] holds no lone surrogate or noncharacter, so neither can
+  /// reach `text` from here.
   factory FileText.fromJson(Object? json) => _object(json, 'a file').strictly(
     (r) => FileText._(
       r.parsed('path', RelativePath.parse, _aPath),
-      r.parsed('text', _encodableOrNull, _encodableText),
+      r.string('text'),
     ),
   );
 }
 
-/// [text] when UTF-8 can carry it exactly; null when it has a lone
-/// surrogate.
-String? _encodableOrNull(String text) => _encodable(text) ? text : null;
-
-/// Whether [text] has no lone surrogate: every high surrogate is followed by
-/// a low one, and every low one follows a high one.
-bool _encodable(String text) {
+/// Whether JSON can carry [text]: it holds no lone surrogate (every high
+/// surrogate is followed by a low one, and every low one follows a high
+/// one) and no noncharacter, as checked_json's `JsonObject` requires.
+bool _jsonCanCarry(String text) {
   for (var i = 0; i < text.length; i++) {
     final unit = text.codeUnitAt(i);
     if (_isLowSurrogate(unit)) return false;
+    final int point;
     if (_isHighSurrogate(unit)) {
       if (i + 1 == text.length || !_isLowSurrogate(text.codeUnitAt(i + 1))) {
         return false;
       }
+      point =
+          0x10000 + ((unit - 0xD800) << 10) + (text.codeUnitAt(i + 1) - 0xDC00);
       i++;
+    } else {
+      point = unit;
     }
+    if (_isNoncharacter(point)) return false;
   }
   return true;
 }
+
+/// U+FDD0 to U+FDEF, and the last two code points of every plane.
+bool _isNoncharacter(int point) =>
+    (point >= 0xFDD0 && point <= 0xFDEF) || point & 0xFFFE == 0xFFFE;
 
 bool _isHighSurrogate(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
 
@@ -134,16 +145,26 @@ sealed class ReadResult {
   factory ReadResult.fromJson(Object? json) =>
       _object(json, 'a read result').strictly(
         (r) => switch (r.oneOf('kind', _ReadResultKind.values, _name)) {
-          _ReadResultKind.text => ReadText(r.string('text')),
+          _ReadResultKind.text => ReadText._(r.string('text')),
           _ReadResultKind.missing => const ReadMissing(),
         },
       );
 }
 
+/// A file's text, as read. It holds no lone surrogate or noncharacter, so
+/// [toJson] never throws; a file whose text holds one has no [ReadText].
 final class ReadText extends ReadResult {
-  const ReadText(this.text);
+  const ReadText._(this.text);
 
   final String text;
+
+  /// [text] as read from a file; null when it holds a lone surrogate or a
+  /// noncharacter (U+FDD0 to U+FDEF, U+FFFE and U+FFFF in any plane), which
+  /// JSON may not carry. A noncharacter is valid UTF-8, so a file can hold
+  /// one: the driver keeps what it read by putting U+FFFD in place of each
+  /// such character before calling this.
+  static ReadText? parse(String text) =>
+      _jsonCanCarry(text) ? ReadText._(text) : null;
 
   @override
   JsonObject toJson() => .of({'kind': _ReadResultKind.text.name, 'text': text});
@@ -164,7 +185,7 @@ sealed class BytesReadResult {
       _object(json, 'a bytes read result').strictly(
         (r) => switch (r.oneOf('kind', _BytesReadResultKind.values, _name)) {
           _BytesReadResultKind.bytes => ReadBytes(
-            r.parsed('base64', _base64OrNull, 'base64'),
+            r.parsed('base64', _base64OrNull, const WantedPhrase('base64')),
           ),
           _BytesReadResultKind.missing => const ReadMissing(),
         },
@@ -219,7 +240,4 @@ Uint8List? _base64OrNull(String text) {
 }
 
 /// What a `path` field holds, as a refusal says it.
-const _aPath = 'a normalised relative path';
-
-/// What a `text` field holds, as a refusal says it.
-const _encodableText = 'text with no lone surrogate';
+const _aPath = WantedPhrase('a normalised relative path');

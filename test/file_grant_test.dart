@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:checked_json/checked_json.dart';
 import 'package:is_file_request_vocabulary/is_file_request_vocabulary.dart';
+import 'package:is_node_vocabulary/is_node_vocabulary.dart';
 import 'package:is_pool_user_vocabulary/is_pool_user_vocabulary.dart';
 import 'package:is_relative_path_vocabulary/is_relative_path_vocabulary.dart';
-import 'package:is_shapes/is_shapes.dart';
 import 'package:test/test.dart';
 
 final _proposedHex = 'ab' * 32;
@@ -53,8 +53,7 @@ void main() {
   });
 
   group('the bytes', () {
-    // The exact JSON the airlock and file_driver wrote before this
-    // package held their codecs, so moving to it changes no entry.
+    // The exact JSON each body is written as, keys sorted at every depth.
     test('of a grant', () {
       final grant = FileRequestGranted(
         proposed: _proposed,
@@ -63,8 +62,8 @@ void main() {
       );
       expect(
         jsonEncode(grant.toJson()),
-        '{"proposed":"$_proposedHex","suit":"suit-16",'
-        '"request":{"kind":"read","path":"notes/a.txt"}}',
+        '{"proposed":"$_proposedHex",'
+        '"request":{"kind":"read","path":"notes/a.txt"},"suit":"suit-16"}',
       );
     });
 
@@ -75,7 +74,7 @@ void main() {
       );
       expect(
         jsonEncode(FileDriverServing(suit: _suit, run: _run).toJson()),
-        '{"suit":"suit-16","run":"$_runId"}',
+        '{"run":"$_runId","suit":"suit-16"}',
       );
       expect(
         jsonEncode(
@@ -85,7 +84,7 @@ void main() {
             result: ServiceResult.parse('exit-code')!,
           ).toJson(),
         ),
-        '{"suit":"suit-16","run":"$_runId","result":"exit-code"}',
+        '{"result":"exit-code","run":"$_runId","suit":"suit-16"}',
       );
     });
   });
