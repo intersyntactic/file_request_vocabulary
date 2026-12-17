@@ -12,13 +12,16 @@ JsonObject _object(Object? json, String what) =>
 /// [text] for the file at [path]. The driver decides whether it may be
 /// written, including whether [path] must stay within its root. [text]
 /// never holds a lone surrogate, which UTF-8 encoding would write to disk
-/// as U+FFFD, so what is written is exactly what was asked for.
+/// as U+FFFD, so what is written is exactly what was asked for. Nor does it
+/// hold a noncharacter (U+FDD0 to U+FDEF, U+FFFE and U+FFFF in any plane),
+/// which a file may hold but JSON may not carry, so [toJson] never throws.
 final class FileText {
-  /// [text], written in code, for [path]; text with a lone surrogate is an
-  /// [ArgumentError]. Text from outside goes through [fromJson].
-  factory FileText(RelativePath path, String text) => _encodable(text)
+  /// [text], written in code, for [path]; text with a lone surrogate or a
+  /// noncharacter is an [ArgumentError]. Text from outside goes through
+  /// [fromJson].
+  factory FileText(RelativePath path, String text) => isInterchangeText(text)
       ? FileText._(path, text)
-      : throw ArgumentError('has a lone surrogate', 'text');
+      : throw ArgumentError('has a lone surrogate or a noncharacter', 'text');
 
   const FileText._(this.path, this.text);
 
@@ -27,39 +30,16 @@ final class FileText {
 
   JsonObject toJson() => .of({'path': path.toJson(), 'text': text});
 
-  /// The file [json] holds, refusing any key but `path` and `text`, and
-  /// text with a lone surrogate.
+  /// The file [json] holds, refusing any key but `path` and `text`. A
+  /// [JsonObject] holds no lone surrogate or noncharacter, so neither can
+  /// reach `text` from here.
   factory FileText.fromJson(Object? json) => _object(json, 'a file').strictly(
     (r) => FileText._(
       r.parsed('path', RelativePath.parse, _aPath),
-      r.parsed('text', _encodableOrNull, _encodableText),
+      r.string('text'),
     ),
   );
 }
-
-/// [text] when UTF-8 can carry it exactly; null when it has a lone
-/// surrogate.
-String? _encodableOrNull(String text) => _encodable(text) ? text : null;
-
-/// Whether [text] has no lone surrogate: every high surrogate is followed by
-/// a low one, and every low one follows a high one.
-bool _encodable(String text) {
-  for (var i = 0; i < text.length; i++) {
-    final unit = text.codeUnitAt(i);
-    if (_isLowSurrogate(unit)) return false;
-    if (_isHighSurrogate(unit)) {
-      if (i + 1 == text.length || !_isLowSurrogate(text.codeUnitAt(i + 1))) {
-        return false;
-      }
-      i++;
-    }
-  }
-  return true;
-}
-
-bool _isHighSurrogate(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
-
-bool _isLowSurrogate(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
 
 /// Which [FileRequest] a JSON object holds, named as on the wire.
 enum _FileRequestKind { read, readBytes, write }
@@ -134,19 +114,43 @@ sealed class ReadResult {
   factory ReadResult.fromJson(Object? json) =>
       _object(json, 'a read result').strictly(
         (r) => switch (r.oneOf('kind', _ReadResultKind.values, _name)) {
-          _ReadResultKind.text => ReadText(r.string('text')),
+          _ReadResultKind.text => ReadText._(
+            r.string('text'),
+            charactersReplaced: r.boolean('charactersReplaced'),
+          ),
           _ReadResultKind.missing => const ReadMissing(),
         },
       );
 }
 
+/// A file's text, as read. It holds no lone surrogate or noncharacter, so
+/// [toJson] never throws. When the file held one, [text] has U+FFFD in its
+/// place and [charactersReplaced] is true: the text is not the file's exact
+/// text, and only a bytes read gives that.
 final class ReadText extends ReadResult {
-  const ReadText(this.text);
+  const ReadText._(this.text, {required this.charactersReplaced});
+
+  /// [text] as read from a file, with each lone surrogate and noncharacter
+  /// (U+FDD0 to U+FDEF, U+FFFE and U+FFFF in any plane), which JSON may not
+  /// carry, replaced by U+FFFD. A noncharacter is valid UTF-8, so a file can
+  /// hold one.
+  factory ReadText.replacingNonInterchangeCharacters(String text) {
+    final carried = replaceNonInterchangeCharacters(text);
+    return ReadText._(carried, charactersReplaced: carried != text);
+  }
 
   final String text;
 
+  /// Whether any character of the file's text was replaced by U+FFFD, so
+  /// writing [text] back would not leave the file as it was.
+  final bool charactersReplaced;
+
   @override
-  JsonObject toJson() => .of({'kind': _ReadResultKind.text.name, 'text': text});
+  JsonObject toJson() => .of({
+    'kind': _ReadResultKind.text.name,
+    'text': text,
+    'charactersReplaced': charactersReplaced,
+  });
 }
 
 /// Which [BytesReadResult] a JSON object holds, named as on the wire.
@@ -164,7 +168,7 @@ sealed class BytesReadResult {
       _object(json, 'a bytes read result').strictly(
         (r) => switch (r.oneOf('kind', _BytesReadResultKind.values, _name)) {
           _BytesReadResultKind.bytes => ReadBytes(
-            r.parsed('base64', _base64OrNull, 'base64'),
+            r.parsed('base64', _base64OrNull, const WantedPhrase('base64')),
           ),
           _BytesReadResultKind.missing => const ReadMissing(),
         },
@@ -219,7 +223,4 @@ Uint8List? _base64OrNull(String text) {
 }
 
 /// What a `path` field holds, as a refusal says it.
-const _aPath = 'a normalised relative path';
-
-/// What a `text` field holds, as a refusal says it.
-const _encodableText = 'text with no lone surrogate';
+const _aPath = WantedPhrase('a normalised relative path');

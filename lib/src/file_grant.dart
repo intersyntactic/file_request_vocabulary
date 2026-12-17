@@ -1,6 +1,6 @@
 import 'package:checked_json/checked_json.dart';
 import 'package:is_pool_user_vocabulary/is_pool_user_vocabulary.dart';
-import 'package:is_shapes/is_shapes.dart';
+import 'package:is_node_vocabulary/is_node_vocabulary.dart';
 
 import 'file.dart';
 
@@ -196,8 +196,11 @@ final class FileDriverStopped {
 JsonObject _object(Object? json, String what) =>
     JsonObject.parse(json) ?? (throw FormatException('not $what'));
 
-const _anEntryId = 'an entry id: a sha256 in lowercase hex';
-const _aSuit = 'a suit: suit-<n> or root';
-const _aRun = "a run: systemd's INVOCATION_ID, 32 lowercase hex digits";
-const _aServiceResult =
-    "a service result: systemd's SERVICE_RESULT, lowercase words and hyphens";
+const _anEntryId = WantedPhrase('an entry id: a sha256 in lowercase hex');
+const _aSuit = WantedPhrase('a suit: suit-<n> or root');
+const _aRun = WantedPhrase(
+  "a run: systemd's INVOCATION_ID, 32 lowercase hex digits",
+);
+const _aServiceResult = WantedPhrase(
+  "a service result: systemd's SERVICE_RESULT, lowercase words and hyphens",
+);

@@ -62,20 +62,22 @@ void main() {
         expect(utf8.decode(utf8.encode(text)), isNot(text));
       });
 
-      test('refuses $name, naming the field', () {
+      // JsonObject refuses it on the way in, naming the field by its
+      // position among the sorted keys: `text` is the second.
+      test('refuses $name, naming the field by position', () {
         expect(
           () => FileText.fromJson({'path': 'a.txt', 'text': text}),
-          refusesField('text'),
+          refusesField('{1}'),
         );
       });
 
-      test('refuses $name inside a write request, naming file.text', () {
+      test('refuses $name inside a write request, by position', () {
         expect(
           () => FileRequest.fromJson({
             'kind': 'write',
             'file': {'path': 'a.txt', 'text': text},
           }),
-          refusesField('file.text'),
+          refusesField('{0}{1}'),
         );
       });
 
@@ -103,6 +105,43 @@ void main() {
       expect(decoded.text, text);
     });
 
+    // Each is valid UTF-8 a file may hold, but JSON may not carry.
+    const noncharacters = {
+      'U+FDD0': 'a\uFDD0b',
+      'U+FFFE': 'a\uFFFEb',
+      'U+FFFF': 'a\uFFFFb',
+      'U+1FFFE': 'a\u{1FFFE}b',
+      'U+10FFFF': 'a\u{10FFFF}b',
+    };
+
+    for (final MapEntry(key: name, value: text) in noncharacters.entries) {
+      test('$name is text UTF-8 carries exactly', () {
+        expect(utf8.decode(utf8.encode(text)), text);
+      });
+
+      test('refuses $name written in code', () {
+        expect(
+          () => FileText(RelativePath('a.txt'), text),
+          throwsArgumentError,
+        );
+      });
+
+      test('refuses $name inside a write request, by position', () {
+        expect(
+          () => FileRequest.fromJson({
+            'kind': 'write',
+            'file': {'path': 'a.txt', 'text': text},
+          }),
+          refusesField('{0}{1}'),
+        );
+      });
+    }
+
+    test('keeps U+FDCF and U+FDF0, either side of the noncharacters', () {
+      const text = 'a\uFDCF\uFDF0b';
+      expect(FileText(RelativePath('a.txt'), text).text, text);
+    });
+
     test('keeps a NUL, which file text may hold', () {
       final decoded = FileText.fromJson({'path': 'a.txt', 'text': 'a\u0000b'});
       expect(decoded.text, 'a\u0000b');
@@ -111,8 +150,57 @@ void main() {
 
   group('ReadResult', () {
     test('round-trips ReadText', () {
-      final decoded = ReadResult.fromJson(const ReadText('hi').toJson());
-      expect(decoded, isA<ReadText>().having((r) => r.text, 'text', 'hi'));
+      final read = ReadText.replacingNonInterchangeCharacters('hi');
+      expect(read.charactersReplaced, isFalse);
+      final decoded = ReadResult.fromJson(read.toJson());
+      expect(
+        decoded,
+        isA<ReadText>()
+            .having((r) => r.text, 'text', 'hi')
+            .having((r) => r.charactersReplaced, 'charactersReplaced', false),
+      );
+    });
+
+    test('ReadText keeps a byte order mark and U+FFFD as they are', () {
+      const text = '\uFEFFa\uFFFDb';
+      final read = ReadText.replacingNonInterchangeCharacters(text);
+      expect(read.text, text);
+      expect(read.charactersReplaced, isFalse);
+    });
+
+    for (final text in [
+      'a\uFFFEb',
+      'a\uFDEFb',
+      'a\u{10FFFF}b',
+      'a\uD800b',
+      'a\uDC00b',
+    ]) {
+      test('ReadText replaces ${jsonEncode(text)}, and says so', () {
+        final read = ReadText.replacingNonInterchangeCharacters(text);
+        expect(read.text, 'a\uFFFDb');
+        expect(read.charactersReplaced, isTrue);
+        final decoded = ReadResult.fromJson(read.toJson());
+        expect(
+          decoded,
+          isA<ReadText>()
+              .having((r) => r.text, 'text', 'a\uFFFDb')
+              .having((r) => r.charactersReplaced, 'charactersReplaced', true),
+        );
+      });
+    }
+
+    test('ReadText is written with charactersReplaced, keys sorted', () {
+      expect(
+        jsonEncode(ReadText.replacingNonInterchangeCharacters('hi').toJson()),
+        '{"charactersReplaced":false,"kind":"text","text":"hi"}',
+      );
+    });
+
+    test('refuses ReadText without charactersReplaced, naming it', () {
+      expect(
+        () => ReadResult.fromJson({'kind': 'text', 'text': 'hi'}),
+        refusesField('charactersReplaced'),
+      );
     });
 
     test('round-trips ReadMissing', () {
