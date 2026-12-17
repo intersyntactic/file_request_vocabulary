@@ -9,7 +9,7 @@ import 'package:test/test.dart';
 
 final _proposedHex = 'ab' * 32;
 final _proposed = EntryId.parse(_proposedHex)!;
-final _suit = Suit.parse('suit-16')!;
+final _suit = Suit.parse('acme-suit-16')!;
 final _runId = '0123456789abcdef' * 2;
 final _run = Run.parse(_runId)!;
 final _request = ReadFileRequest(RelativePath('notes/a.txt'));
@@ -63,7 +63,7 @@ void main() {
       expect(
         jsonEncode(grant.toJson()),
         '{"proposed":"$_proposedHex",'
-        '"request":{"kind":"read","path":"notes/a.txt"},"suit":"suit-16"}',
+        '"request":{"kind":"read","path":"notes/a.txt"},"suit":"acme-suit-16"}',
       );
     });
 
@@ -74,7 +74,7 @@ void main() {
       );
       expect(
         jsonEncode(FileDriverServing(suit: _suit, run: _run).toJson()),
-        '{"run":"$_runId","suit":"suit-16"}',
+        '{"run":"$_runId","suit":"acme-suit-16"}',
       );
       expect(
         jsonEncode(
@@ -84,7 +84,7 @@ void main() {
             result: ServiceResult.parse('exit-code')!,
           ).toJson(),
         ),
-        '{"result":"exit-code","run":"$_runId","suit":"suit-16"}',
+        '{"result":"exit-code","run":"$_runId","suit":"acme-suit-16"}',
       );
     });
   });
@@ -146,17 +146,17 @@ void main() {
       for (final (decode, json) in [
         (
           FileRequestGranted.fromJson,
-          '{"proposed":"$_proposedHex","suit":"suit-16",'
+          '{"proposed":"$_proposedHex","suit":"acme-suit-16",'
               '"request":{"kind":"read","path":"a"},"x":1}',
         ),
         (FileRequestTaken.fromJson, '{"proposed":"$_proposedHex","x":1}'),
         (
           FileDriverServing.fromJson,
-          '{"suit":"suit-16","run":"$_runId","x":1}',
+          '{"suit":"acme-suit-16","run":"$_runId","x":1}',
         ),
         (
           FileDriverStopped.fromJson,
-          '{"suit":"suit-16","run":"$_runId","result":"success","x":1}',
+          '{"suit":"acme-suit-16","run":"$_runId","result":"success","x":1}',
         ),
       ]) {
         expect(
@@ -179,21 +179,21 @@ void main() {
       for (final (decode, json, field) in [
         (
           FileRequestGranted.fromJson,
-          '{"proposed":"$_proposedHex","suit":"loop-1",'
+          '{"proposed":"$_proposedHex","suit":"acme-loop-1",'
               '"request":{"kind":"read","path":"a"}}',
           'suit',
         ),
         (
           FileRequestGranted.fromJson,
-          '{"proposed":"$_proposedHex","suit":"suit-1",'
+          '{"proposed":"$_proposedHex","suit":"acme-suit-1",'
               '"request":{"kind":"delete","path":"a"}}',
           'request.kind',
         ),
         (FileRequestTaken.fromJson, '{"proposed":"AB"}', 'proposed'),
-        (FileDriverServing.fromJson, '{"suit":"suit-1","run":"x"}', 'run'),
+        (FileDriverServing.fromJson, '{"suit":"acme-suit-1","run":"x"}', 'run'),
         (
           FileDriverStopped.fromJson,
-          '{"suit":"suit-1","run":"$_runId","result":"Exit Code"}',
+          '{"suit":"acme-suit-1","run":"$_runId","result":"Exit Code"}',
           'result',
         ),
       ]) {
@@ -211,7 +211,7 @@ void main() {
   group('addressIn', () {
     test('reads proposed and suit from a grant fromJson refuses', () {
       final json = _decode(
-        '{"proposed":"$_proposedHex","suit":"suit-16",'
+        '{"proposed":"$_proposedHex","suit":"acme-suit-16",'
         '"request":{"kind":"delete"},"x":1}',
       );
       expect(() => FileRequestGranted.fromJson(json), throwsFormatException);
@@ -222,8 +222,8 @@ void main() {
 
     test('is null when either cannot be read', () {
       for (final json in [
-        '{"suit":"suit-16"}',
-        '{"proposed":"$_proposedHex","suit":"suit-0"}',
+        '{"suit":"acme-suit-16"}',
+        '{"proposed":"$_proposedHex","suit":"acme-suit-0"}',
         '[]',
       ]) {
         expect(FileRequestGranted.addressIn(_decode(json)), isNull);
