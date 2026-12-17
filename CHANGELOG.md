@@ -6,6 +6,10 @@
   is_pool_user_vocabulary, which it renames. `Suit` from the two packages
   are different types, so a caller moves to the new one with this release.
   What is read and written is unchanged.
+- Requires is_relative_path_vocabulary `^0.2.2`, whose `RelativePath(raw)`
+  refuses a noncharacter. Before, a path built in code could hold one, and
+  `toJson` on a `FileText` or a request with that path threw. Such a path
+  in JSON was already refused.
 
 ## 0.7.1
 
