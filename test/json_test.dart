@@ -207,6 +207,19 @@ void main() {
       );
     });
 
+    test('reads U+FFFD the file really held, with no replacement', () {
+      expect(
+        ReadResult.fromJson({
+          'kind': 'text',
+          'text': 'a\uFFFDb',
+          'charactersReplaced': false,
+        }),
+        isA<ReadText>()
+            .having((r) => r.text, 'text', 'a\uFFFDb')
+            .having((r) => r.charactersReplaced, 'charactersReplaced', false),
+      );
+    });
+
     test('refuses ReadText without charactersReplaced, naming it', () {
       expect(
         () => ReadResult.fromJson({'kind': 'text', 'text': 'hi'}),

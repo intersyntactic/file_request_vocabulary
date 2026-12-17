@@ -122,7 +122,7 @@ sealed class ReadResult {
 }
 
 /// The [ReadText] [r] holds; `charactersReplaced` with no U+FFFD in the
-/// text is refused, since no replacement leaves none.
+/// text is refused, since every replacement leaves one.
 ReadText _readTextIn(RecordingJsonReader r) {
   final text = r.string('text');
   final charactersReplaced = r.boolean('charactersReplaced');
