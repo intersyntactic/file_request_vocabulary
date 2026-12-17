@@ -3,7 +3,7 @@ description: >-
   Reading and writing files under a driver's root: the requests, what each
   finds, the driver interface, and the logbook entries that carry a file
   grant, with their JSON.
-version: 0.7.0
+version: 0.7.1
 repository: https://github.com/intersyntactic/file_request_vocabulary
 
 environment:

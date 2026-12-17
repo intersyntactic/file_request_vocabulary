@@ -30,6 +30,9 @@ turns into JSON with its own `toJson` and back with its own `fromJson`;
 bytes travel as base64. `fromJson` is strict: it refuses an unknown `kind`,
 any key the type (or that kind) does not have, and a path not in normal
 form, throwing a `JsonFieldException` that names the field (`file.text`).
+A string checked_json refuses on the way in, one holding a lone surrogate
+or a noncharacter, is named instead by its position among the sorted keys
+(`{0}{1}`), so the refusal never repeats a key the sender wrote.
 
 It holds types and does nothing, and depends only on `dart:core`,
 `dart:convert`, `dart:typed_data`, `checked_json` and other vocabularies

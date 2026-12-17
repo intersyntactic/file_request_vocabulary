@@ -109,18 +109,30 @@ sealed class ReadResult {
 
   JsonObject toJson();
 
-  /// The result [json] holds, refusing an unknown `kind` and any key that
-  /// kind does not have.
+  /// The result [json] holds, refusing an unknown `kind`, any key that
+  /// kind does not have, and text said to have had characters replaced that
+  /// holds no U+FFFD.
   factory ReadResult.fromJson(Object? json) =>
       _object(json, 'a read result').strictly(
         (r) => switch (r.oneOf('kind', _ReadResultKind.values, _name)) {
-          _ReadResultKind.text => ReadText._(
-            r.string('text'),
-            charactersReplaced: r.boolean('charactersReplaced'),
-          ),
+          _ReadResultKind.text => _readTextIn(r),
           _ReadResultKind.missing => const ReadMissing(),
         },
       );
+}
+
+/// The [ReadText] [r] holds; `charactersReplaced` with no U+FFFD in the
+/// text is refused, since every replacement leaves one.
+ReadText _readTextIn(RecordingJsonReader r) {
+  final text = r.string('text');
+  final charactersReplaced = r.boolean('charactersReplaced');
+  if (charactersReplaced && !text.contains('\uFFFD')) {
+    throw JsonFieldException.at(
+      r.path.named('charactersReplaced'),
+      const WantedPhrase('false, for text with no U+FFFD'),
+    );
+  }
+  return ReadText._(text, charactersReplaced: charactersReplaced);
 }
 
 /// A file's text, as read. It holds no lone surrogate or noncharacter, so
