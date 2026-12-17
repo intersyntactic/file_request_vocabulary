@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:checked_json/checked_json.dart';
 import 'package:is_file_request_vocabulary/is_file_request_vocabulary.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart';
-import 'package:is_pool_user_vocabulary/is_pool_user_vocabulary.dart';
+import 'package:is_trajectory_os_user_vocabulary/is_trajectory_os_user_vocabulary.dart';
 import 'package:is_relative_path_vocabulary/is_relative_path_vocabulary.dart';
 import 'package:test/test.dart';
 
@@ -91,7 +91,7 @@ void main() {
 
   group('fromJson', () {
     test(
-      'reads back a grant for root, the one user of a box with no pools',
+      'reads back a grant for root, the user of a box with no numbered users',
       () {
         final json = FileRequestGranted(
           proposed: _proposed,

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Requires is_trajectory_os_user_vocabulary `^0.3.0` in place of
+  is_pool_user_vocabulary, which it renames. `Suit` from the two packages
+  are different types, so a caller moves to the new one with this release.
+  What is read and written is unchanged.
+
 ## 0.7.1
 
 - A text read result with `charactersReplaced` true and no U+FFFD in its
