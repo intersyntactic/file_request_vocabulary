@@ -19,7 +19,7 @@ final class FileText {
   /// [text], written in code, for [path]; text with a lone surrogate or a
   /// noncharacter is an [ArgumentError]. Text from outside goes through
   /// [fromJson].
-  factory FileText(RelativePath path, String text) => _jsonCanCarry(text)
+  factory FileText(RelativePath path, String text) => isInterchangeText(text)
       ? FileText._(path, text)
       : throw ArgumentError('has a lone surrogate or a noncharacter', 'text');
 
@@ -40,37 +40,6 @@ final class FileText {
     ),
   );
 }
-
-/// Whether JSON can carry [text]: it holds no lone surrogate (every high
-/// surrogate is followed by a low one, and every low one follows a high
-/// one) and no noncharacter, as checked_json's `JsonObject` requires.
-bool _jsonCanCarry(String text) {
-  for (var i = 0; i < text.length; i++) {
-    final unit = text.codeUnitAt(i);
-    if (_isLowSurrogate(unit)) return false;
-    final int point;
-    if (_isHighSurrogate(unit)) {
-      if (i + 1 == text.length || !_isLowSurrogate(text.codeUnitAt(i + 1))) {
-        return false;
-      }
-      point =
-          0x10000 + ((unit - 0xD800) << 10) + (text.codeUnitAt(i + 1) - 0xDC00);
-      i++;
-    } else {
-      point = unit;
-    }
-    if (_isNoncharacter(point)) return false;
-  }
-  return true;
-}
-
-/// U+FDD0 to U+FDEF, and the last two code points of every plane.
-bool _isNoncharacter(int point) =>
-    (point >= 0xFDD0 && point <= 0xFDEF) || point & 0xFFFE == 0xFFFE;
-
-bool _isHighSurrogate(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
-
-bool _isLowSurrogate(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
 
 /// Which [FileRequest] a JSON object holds, named as on the wire.
 enum _FileRequestKind { read, readBytes, write }
@@ -161,10 +130,10 @@ final class ReadText extends ReadResult {
   /// [text] as read from a file; null when it holds a lone surrogate or a
   /// noncharacter (U+FDD0 to U+FDEF, U+FFFE and U+FFFF in any plane), which
   /// JSON may not carry. A noncharacter is valid UTF-8, so a file can hold
-  /// one: the driver keeps what it read by putting U+FFFD in place of each
-  /// such character before calling this.
+  /// one: the driver keeps what it read by passing it through checked_json's
+  /// `replaceNonInterchangeCharacters` before calling this.
   static ReadText? parse(String text) =>
-      _jsonCanCarry(text) ? ReadText._(text) : null;
+      isInterchangeText(text) ? ReadText._(text) : null;
 
   @override
   JsonObject toJson() => .of({'kind': _ReadResultKind.text.name, 'text': text});

@@ -170,6 +170,11 @@ void main() {
       test('ReadText has none for ${jsonEncode(text)}', () {
         expect(ReadText.parse(text), isNull);
       });
+
+      test('ReadText has one for ${jsonEncode(text)} once replaced', () {
+        final read = ReadText.parse(replaceNonInterchangeCharacters(text));
+        expect(read?.text, 'a\uFFFDb');
+      });
     }
 
     test('round-trips ReadMissing', () {
