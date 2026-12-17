@@ -197,7 +197,7 @@ JsonObject _object(Object? json, String what) =>
     JsonObject.parse(json) ?? (throw FormatException('not $what'));
 
 const _anEntryId = WantedPhrase('an entry id: a sha256 in lowercase hex');
-const _aSuit = WantedPhrase('a suit: suit-<n> or root');
+const _aSuit = WantedPhrase('a suit: <agency>-suit-<n> or root');
 const _aRun = WantedPhrase(
   "a run: systemd's INVOCATION_ID, 32 lowercase hex digits",
 );

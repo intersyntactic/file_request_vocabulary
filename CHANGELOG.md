@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+- Requires is_trajectory_os_user_vocabulary `^0.4.0`, where a numbered
+  suit's name starts with its agency: `<agency>-suit-<n>`, n from 1 to 999.
+  A grant, serving or stopped entry naming a suit without an agency, such
+  as `suit-3`, is now refused, naming `suit`; `root` is unchanged.
+
 ## 0.8.0
 
 - Requires is_trajectory_os_user_vocabulary `^0.3.0` in place of
