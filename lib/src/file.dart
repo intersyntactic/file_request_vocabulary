@@ -114,29 +114,43 @@ sealed class ReadResult {
   factory ReadResult.fromJson(Object? json) =>
       _object(json, 'a read result').strictly(
         (r) => switch (r.oneOf('kind', _ReadResultKind.values, _name)) {
-          _ReadResultKind.text => ReadText._(r.string('text')),
+          _ReadResultKind.text => ReadText._(
+            r.string('text'),
+            charactersReplaced: r.boolean('charactersReplaced'),
+          ),
           _ReadResultKind.missing => const ReadMissing(),
         },
       );
 }
 
 /// A file's text, as read. It holds no lone surrogate or noncharacter, so
-/// [toJson] never throws; a file whose text holds one has no [ReadText].
+/// [toJson] never throws. When the file held one, [text] has U+FFFD in its
+/// place and [charactersReplaced] is true: the text is not the file's exact
+/// text, and only a bytes read gives that.
 final class ReadText extends ReadResult {
-  const ReadText._(this.text);
+  const ReadText._(this.text, {required this.charactersReplaced});
+
+  /// [text] as read from a file, with each lone surrogate and noncharacter
+  /// (U+FDD0 to U+FDEF, U+FFFE and U+FFFF in any plane), which JSON may not
+  /// carry, replaced by U+FFFD. A noncharacter is valid UTF-8, so a file can
+  /// hold one.
+  factory ReadText.replacingNonInterchangeCharacters(String text) {
+    final carried = replaceNonInterchangeCharacters(text);
+    return ReadText._(carried, charactersReplaced: carried != text);
+  }
 
   final String text;
 
-  /// [text] as read from a file; null when it holds a lone surrogate or a
-  /// noncharacter (U+FDD0 to U+FDEF, U+FFFE and U+FFFF in any plane), which
-  /// JSON may not carry. A noncharacter is valid UTF-8, so a file can hold
-  /// one: the driver keeps what it read by passing it through checked_json's
-  /// `replaceNonInterchangeCharacters` before calling this.
-  static ReadText? parse(String text) =>
-      isInterchangeText(text) ? ReadText._(text) : null;
+  /// Whether any character of the file's text was replaced by U+FFFD, so
+  /// writing [text] back would not leave the file as it was.
+  final bool charactersReplaced;
 
   @override
-  JsonObject toJson() => .of({'kind': _ReadResultKind.text.name, 'text': text});
+  JsonObject toJson() => .of({
+    'kind': _ReadResultKind.text.name,
+    'text': text,
+    'charactersReplaced': charactersReplaced,
+  });
 }
 
 /// Which [BytesReadResult] a JSON object holds, named as on the wire.

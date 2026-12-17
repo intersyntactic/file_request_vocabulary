@@ -8,10 +8,13 @@
   and U+FFFF in any plane) as it already refused a lone surrogate, so
   `toJson` never throws: `FileText(...)` with an `ArgumentError`,
   `fromJson` with the `JsonFieldException` checked_json now raises.
-- `ReadText` has no public constructor. `ReadText.parse(text)` is null when
-  the text holds a lone surrogate or a noncharacter, which a file read as
-  UTF-8 can hold but JSON may not carry; the driver passes the text through
-  checked_json's `replaceNonInterchangeCharacters` before calling it.
+- `ReadText` has no public constructor.
+  `ReadText.replacingNonInterchangeCharacters(text)` puts U+FFFD in place
+  of each lone surrogate and noncharacter, which a file read as UTF-8 can
+  hold but JSON may not carry, and sets `charactersReplaced` when it
+  replaced any, so writing the text back would change the file. On the wire
+  as `"charactersReplaced"`, always present; a read result without it is
+  refused.
 - A string checked_json refuses on the way in is named by position among
   the sorted keys (`{0}{1}`), not as `file.text`.
 - Keys are written sorted, so every body's JSON bytes change order.

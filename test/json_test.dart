@@ -150,14 +150,22 @@ void main() {
 
   group('ReadResult', () {
     test('round-trips ReadText', () {
-      final decoded = ReadResult.fromJson(ReadText.parse('hi')!.toJson());
-      expect(decoded, isA<ReadText>().having((r) => r.text, 'text', 'hi'));
+      final read = ReadText.replacingNonInterchangeCharacters('hi');
+      expect(read.charactersReplaced, isFalse);
+      final decoded = ReadResult.fromJson(read.toJson());
+      expect(
+        decoded,
+        isA<ReadText>()
+            .having((r) => r.text, 'text', 'hi')
+            .having((r) => r.charactersReplaced, 'charactersReplaced', false),
+      );
     });
 
-    test('ReadText keeps a byte order mark and U+FFFD', () {
+    test('ReadText keeps a byte order mark and U+FFFD as they are', () {
       const text = '\uFEFFa\uFFFDb';
-      final decoded = ReadResult.fromJson(ReadText.parse(text)!.toJson());
-      expect(decoded, isA<ReadText>().having((r) => r.text, 'text', text));
+      final read = ReadText.replacingNonInterchangeCharacters(text);
+      expect(read.text, text);
+      expect(read.charactersReplaced, isFalse);
     });
 
     for (final text in [
@@ -167,15 +175,33 @@ void main() {
       'a\uD800b',
       'a\uDC00b',
     ]) {
-      test('ReadText has none for ${jsonEncode(text)}', () {
-        expect(ReadText.parse(text), isNull);
-      });
-
-      test('ReadText has one for ${jsonEncode(text)} once replaced', () {
-        final read = ReadText.parse(replaceNonInterchangeCharacters(text));
-        expect(read?.text, 'a\uFFFDb');
+      test('ReadText replaces ${jsonEncode(text)}, and says so', () {
+        final read = ReadText.replacingNonInterchangeCharacters(text);
+        expect(read.text, 'a\uFFFDb');
+        expect(read.charactersReplaced, isTrue);
+        final decoded = ReadResult.fromJson(read.toJson());
+        expect(
+          decoded,
+          isA<ReadText>()
+              .having((r) => r.text, 'text', 'a\uFFFDb')
+              .having((r) => r.charactersReplaced, 'charactersReplaced', true),
+        );
       });
     }
+
+    test('ReadText is written with charactersReplaced, keys sorted', () {
+      expect(
+        jsonEncode(ReadText.replacingNonInterchangeCharacters('hi').toJson()),
+        '{"charactersReplaced":false,"kind":"text","text":"hi"}',
+      );
+    });
+
+    test('refuses ReadText without charactersReplaced, naming it', () {
+      expect(
+        () => ReadResult.fromJson({'kind': 'text', 'text': 'hi'}),
+        refusesField('charactersReplaced'),
+      );
+    });
 
     test('round-trips ReadMissing', () {
       expect(

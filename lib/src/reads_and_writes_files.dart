@@ -12,7 +12,10 @@ import 'file.dart';
 /// will come back. A file [read] as text that isn't UTF-8 is [NothingRan],
 /// never decoded loosely. [ReadText] is the file's exact text, a leading
 /// byte order mark (U+FEFF) included, which Dart's `utf8.decode` would drop;
-/// a [write] of it puts back the bytes that were read. How large a file
+/// a [write] of it puts back the bytes that were read. The one exception is
+/// a file holding a character JSON may not carry: [read] gives U+FFFD in its
+/// place, with `charactersReplaced` set, and only [readBytes] gives the file
+/// exactly. How large a file
 /// [readBytes] returns is the driver's to decide: one over that is
 /// [NothingRan], since every byte returned is recorded.
 abstract interface class ReadsAndWritesFiles {
