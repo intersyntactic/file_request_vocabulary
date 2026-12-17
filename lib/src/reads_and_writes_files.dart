@@ -15,9 +15,8 @@ import 'file.dart';
 /// a [write] of it puts back the bytes that were read. The one exception is
 /// a file holding a character JSON may not carry: [read] gives U+FFFD in its
 /// place, with `charactersReplaced` set, and only [readBytes] gives the file
-/// exactly. How large a file
-/// [readBytes] returns is the driver's to decide: one over that is
-/// [NothingRan], since every byte returned is recorded.
+/// exactly. How large a file [readBytes] returns is the driver's to decide:
+/// one over that is [NothingRan], since every byte returned is recorded.
 abstract interface class ReadsAndWritesFiles {
   Future<Outcome<ReadResult>> read(RelativePath path);
   Future<Outcome<BytesReadResult>> readBytes(RelativePath path);

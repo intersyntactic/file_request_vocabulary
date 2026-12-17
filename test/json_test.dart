@@ -196,6 +196,17 @@ void main() {
       );
     });
 
+    test('refuses charactersReplaced with no U+FFFD in the text', () {
+      expect(
+        () => ReadResult.fromJson({
+          'kind': 'text',
+          'text': 'hi',
+          'charactersReplaced': true,
+        }),
+        refusesField('charactersReplaced'),
+      );
+    });
+
     test('refuses ReadText without charactersReplaced, naming it', () {
       expect(
         () => ReadResult.fromJson({'kind': 'text', 'text': 'hi'}),

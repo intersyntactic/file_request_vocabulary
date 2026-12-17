@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1
+
+- A text read result with `charactersReplaced` true and no U+FFFD in its
+  text is refused, naming `charactersReplaced`: a replacement always leaves
+  one, so no driver writes such a record.
+- The README says a string checked_json refuses on the way in is named by
+  position among the sorted keys (`{0}{1}`).
+
 ## 0.7.0
 
 - Requires checked_json `^0.7.4`, is_outcome_vocabulary `^0.5.0`, and
