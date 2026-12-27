@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0
+
+- **Breaking:** requires is_outcome_vocabulary `^0.6.0`, whose
+  `WhatWouldFixIt` has a fourth case, `getApproval`. `ReadsAndWritesFiles`
+  returns that package's `Outcome`, so a caller moves to it with this
+  release, and a switch over the enum must handle the new case. The
+  requests, results and grant entries here are read and written as before.
+
 ## 0.9.0
 
 - Requires is_trajectory_os_user_vocabulary `^0.4.0`, where a numbered
